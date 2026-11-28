@@ -18,7 +18,7 @@ for `lineage.MtHaplotype` and `lineage.parseDifference`.
 From a project with a `deck.toml`:
 
 ```sh
-jvc add "@deckyard/mitoleaf" "^0.2.0"
+jvc add "@skiffyard/mitoleaf" "^0.5.0"
 jvc install
 ```
 
@@ -51,7 +51,7 @@ satisfies the deck's `[engines]`.
 The imports then resolve with no path:
 
 ```jennifer
-import "@deckyard/mitoleaf/" as mitoleaf;
+import "@skiffyard/mitoleaf/" as mitoleaf;
 import "@deckyard/forensicgenetics/lineage.j" as lineage;
 ```
 
@@ -64,16 +64,16 @@ If the deck is not on the registry you resolve against, point the requirement
 at its repository. `[decks]` says which version, `[sources]` where from:
 
 ```sh
-jvc source "@deckyard/mitoleaf" https://github.com/deckyard/deck-mitoleaf.git
+jvc source "@skiffyard/mitoleaf" https://github.com/skiffyard/deck-mitoleaf.git
 jvc install
 ```
 
 ```toml
 [decks]
-"@deckyard/mitoleaf" = "^0.2.0"
+"@skiffyard/mitoleaf" = "^0.5.0"
 
 [sources]
-"@deckyard/mitoleaf" = "https://github.com/deckyard/deck-mitoleaf.git"
+"@skiffyard/mitoleaf" = "https://github.com/skiffyard/deck-mitoleaf.git"
 ```
 
 Versions are the repository's SemVer tags (this deck tags bare, `0.1.0`; jvc
@@ -86,11 +86,11 @@ the `exec` capability.
 
 The `@scope/package` resolver reads a plain directory, so a hand-populated tree
 works without jvc or a network. Take `src/` from a checkout or from a release
-archive (`deckyard-mitoleaf-<version>.tar.gz`):
+archive (`skiffyard-mitoleaf-<version>.tar.gz`):
 
 ```sh
-mkdir -p vendor/deckyard/mitoleaf vendor/deckyard/forensicgenetics
-cp path/to/deck-mitoleaf/src/*.j         vendor/deckyard/mitoleaf/
+mkdir -p vendor/skiffyard/mitoleaf vendor/deckyard/forensicgenetics
+cp path/to/deck-mitoleaf/src/*.j         vendor/skiffyard/mitoleaf/
 cp path/to/deck-forensicgenetics/src/*.j vendor/deckyard/forensicgenetics/
 rm -f vendor/deckyard/*/*_test.j
 ```

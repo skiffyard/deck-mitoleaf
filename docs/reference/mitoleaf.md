@@ -1,7 +1,7 @@
 # `mitoleaf`
 
 ```jennifer
-import "@deckyard/mitoleaf/" as mitoleaf;
+import "@skiffyard/mitoleaf/" as mitoleaf;
 ```
 
 Signatures, constants and struct fields are in the

@@ -4,7 +4,7 @@
 # mitoleaf cheatsheet
 
 ```jennifer
-import "@deckyard/mitoleaf/" as mitoleaf;
+import "@skiffyard/mitoleaf/" as mitoleaf;
 ```
 
 Errors and input rules: [mitoleaf](mitoleaf.md). `tools/check-docs.sh` checks

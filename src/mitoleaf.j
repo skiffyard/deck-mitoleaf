@@ -35,7 +35,7 @@
  * @see https://forensicgenomics.github.io/mitoLeaf/ - the mitoLEAF project
  * @see https://doi.org/10.1093/nargab/lqaf079 - the mitoLEAF paper
  * @example
- * import "@deckyard/mitoleaf/" as mitoleaf;
+ * import "@skiffyard/mitoleaf/" as mitoleaf;
  * import "@deckyard/forensicgenetics/lineage.j" as lineage;
  *
  * def t as mitoleaf.Tree init mitoleaf.parse(fs.readString("mitoLEAF_phm.xml"));

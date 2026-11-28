@@ -1,13 +1,13 @@
-# @deckyard/mitoleaf
+# @skiffyard/mitoleaf
 
 Reads the [mitoLEAF™](https://forensicgenomics.github.io/mitoLeaf/) human
 mitochondrial phylogeny, the maintained successor to PhyloTree™ (whose updates
 stopped in 2016), and turns a haplogroup into the haplotype that defines it.
 
-This deck is part of [Deckyard](https://github.com/deckyard), community decks for [Jennifer](https://jennifer-lang.dev/).
+This deck is part of [Skiffyard](https://github.com/skiffyard), small community decks for [Jennifer](https://jennifer-lang.dev/).
 
 ```jennifer
-import "@deckyard/mitoleaf/" as mitoleaf;
+import "@skiffyard/mitoleaf/" as mitoleaf;
 import "@deckyard/forensicgenetics/lineage.j" as lineage;
 
 def t as mitoleaf.Tree init mitoleaf.parse(fs.readString("mitoLEAF_phm.xml"));
