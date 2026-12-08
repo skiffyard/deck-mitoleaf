@@ -131,8 +131,9 @@ error.
 
 ## Dependencies on the interpreter
 
-- Floor `>=0.27.0` (`strings.replicate` arrived in 0.27.0), the default
-  binary (no `jennifer-tiny` engine declared).
-- `xml.decode`; `@deckyard/forensicgenetics` `>=0.1.0` through `[decks]`.
+- Floor `>=0.29.0`, the floor of `@deckyard/forensicgenetics` 0.8.0, the
+  default binary (no `jennifer-tiny` engine declared).
+- `xml.decode`; `@deckyard/forensicgenetics` `>=0.8.0` (its release on
+  Jennifer 0.29.0) through `[decks]`.
 - Performance depends on `jennifer`'s M29.14 (cheaper calls into another
   module, in 0.28.0) and M30.8 (borrow through named callbacks).

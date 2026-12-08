@@ -2,7 +2,7 @@
 
 ## Requirements
 
-Jennifer 0.27.0 or newer. Every source file declares the floor, and the
+Jennifer 0.29.0 or newer. Every source file declares the floor, and the
 interpreter refuses to load the deck on an older build:
 
 ```jennifer
@@ -18,7 +18,7 @@ for `lineage.MtHaplotype` and `lineage.parseDifference`.
 From a project with a `deck.toml`:
 
 ```sh
-jvc add "@skiffyard/mitoleaf" "^0.5.0"
+jvc add "@skiffyard/mitoleaf" "^0.6.0"
 jvc install
 ```
 
@@ -70,7 +70,7 @@ jvc install
 
 ```toml
 [decks]
-"@skiffyard/mitoleaf" = "^0.5.0"
+"@skiffyard/mitoleaf" = "^0.6.0"
 
 [sources]
 "@skiffyard/mitoleaf" = "https://github.com/skiffyard/deck-mitoleaf.git"
