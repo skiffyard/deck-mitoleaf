@@ -210,7 +210,7 @@ func insertionLoss(token as string, ch as list of string) {
  *   is outside [1, 16569] or whose insertion index is outside [1, 9999]; kind
  *   "lineage" on a gain that is not valid rCRS nomenclature
  */
-export func parseMotifItem(token as string) {
+export func parseMotifItem(token as string) as MotifItem {
     def t as string init strings.upper(strings.trim($token));
     if (len($t) == 0) {
         fail("empty motif token");
@@ -476,7 +476,7 @@ func flatten(root as xml.Value) {
  * @throws {Error} kind "limit" if the document nests deeper, or holds more
  *   nodes, than `xml.decode` accepts
  */
-export func parse(doc as string) {
+export func parse(doc as string) as Tree {
     def root as xml.Value;
     try {
         $root = xml.decode($doc);
@@ -525,7 +525,7 @@ export func parse(doc as string) {
  * @param nodes {map of string to Node} haplogroup name to node
  * @return {Tree} the tree, with `ops` built
  */
-export func fromNodes(root as string, nodes as map of string to Node) {
+export func fromNodes(root as string, nodes as map of string to Node) as Tree {
     def t as Tree init Tree{root: $root, nodes: $nodes, ops: {}};
     for (def id in $nodes) {
         $t.ops[$id] = compileMotif($nodes[$id].motif);
@@ -546,7 +546,7 @@ func requireNode(t as Tree, hg as string) {
  * @param t {Tree} parsed tree
  * @return {list of string} haplogroup names
  */
-export func haplogroups(t as Tree) {
+export func haplogroups(t as Tree) as list of string {
     return maps.keys($t.nodes);
 }
 
@@ -556,7 +556,7 @@ export func haplogroups(t as Tree) {
  * @param hg {string} haplogroup name
  * @return {bool} true if present
  */
-export func has(t as Tree, hg as string) {
+export func has(t as Tree, hg as string) as bool {
     return maps.has($t.nodes, $hg);
 }
 
@@ -567,7 +567,7 @@ export func has(t as Tree, hg as string) {
  * @return {Node} the node
  * @throws {Error} kind "mitoleaf" if the tree has no such haplogroup
  */
-export func node(t as Tree, hg as string) {
+export func node(t as Tree, hg as string) as Node {
     requireNode($t, $hg);
     return $t.nodes[$hg];
 }
@@ -579,7 +579,7 @@ export func node(t as Tree, hg as string) {
  * @return {list of string} child haplogroup names, in document order
  * @throws {Error} kind "mitoleaf" if the tree has no such haplogroup
  */
-export func children(t as Tree, hg as string) {
+export func children(t as Tree, hg as string) as list of string {
     requireNode($t, $hg);
     return $t.nodes[$hg].children;
 }
@@ -591,7 +591,7 @@ export func children(t as Tree, hg as string) {
  * @return {list of string} motif tokens
  * @throws {Error} kind "mitoleaf" if the tree has no such haplogroup
  */
-export func motif(t as Tree, hg as string) {
+export func motif(t as Tree, hg as string) as list of string {
     requireNode($t, $hg);
     return $t.nodes[$hg].motif;
 }
@@ -603,7 +603,7 @@ export func motif(t as Tree, hg as string) {
  * @return {list of string} haplogroup names, root first
  * @throws {Error} kind "mitoleaf" if the tree has no such haplogroup
  */
-export func path(t as Tree, hg as string) {
+export func path(t as Tree, hg as string) as list of string {
     requireNode($t, $hg);
     def up as list of string init [];
     def cur as string init $hg;
@@ -676,7 +676,7 @@ func stateHaplotype(id as string, state as map of string to string) {
  * @throws {Error} kind "mitoleaf" if the tree has no such haplogroup or a
  *   motif on the lineage is malformed; kind "lineage" on an invalid gain
  */
-export func haplotype(t as Tree, hg as string) {
+export func haplotype(t as Tree, hg as string) as lineage.MtHaplotype {
     return stateHaplotype($hg, stateOf($t, $hg));
 }
 
@@ -746,7 +746,7 @@ func stateDistance(state as map of string to string, observed as map of string t
  *   on the lineage is malformed, or `h` carries two designations at one
  *   position (`263G 263G`, `263G 263A`); kind "lineage" on an invalid gain
  */
-export func distance(t as Tree, hg as string, h as lineage.MtHaplotype) {
+export func distance(t as Tree, hg as string, h as lineage.MtHaplotype) as int {
     def state as map of string to string init stateOf($t, $hg);
     return stateDistance($state, observedState($h));
 }
@@ -775,7 +775,7 @@ export func distance(t as Tree, hg as string, h as lineage.MtHaplotype) {
  * @throws {Error} kind "mitoleaf" if `h` carries two designations at one
  *   position; kind "mitoleaf" or "lineage" on a malformed motif token
  */
-export func assign(t as Tree, h as lineage.MtHaplotype) {
+export func assign(t as Tree, h as lineage.MtHaplotype) as Match {
     # An explicit preorder stack, not recursion: a recursive call that passes
     # the Tree deep-copies all of it per node once the deck is imported.
     def observed as map of string to string init observedState($h);
