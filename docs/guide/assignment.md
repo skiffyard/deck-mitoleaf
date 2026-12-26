@@ -59,38 +59,15 @@ for (def hg in mitoleaf.path($t, $m.haplogroup)) {
 
 ## Performance
 
-On the published 6409-haplogroup tree, one desktop core, Jennifer 0.27.0:
-
-| Operation | Time |
-| --- | --- |
-| `parse` of the 549 KB phm XML, motifs pre-parsed | ~0.7 s |
-| `assign`, one pass over all 6409 haplogroups | ~0.4 s |
-| `has`, `path`, `node`, `children`, `motif`, per call from an importing program | ~5.5 ms |
-| `haplotype`, `distance`, per call from an importing program | ~7.5 ms |
+`parse` and `assign` are the whole-tree operations: each is linear in the
+number of haplogroups. Every other call works on one path or one haplogroup
+and is cheap, and passing the `Tree` into the deck costs nothing extra.
 
 Parse the tree once and reuse the `Tree`. `parse` parses every motif token once
 into `Tree.ops`, so `assign`, `haplotype` and `distance` never re-parse one; it
-builds a flat node list and assembles the tree in one pass; threading the `Tree` through the recursion
-deep-copied the node map at every node and took 2m14s on the same file.
+builds a flat node list and assembles the tree in one pass, since threading the
+`Tree` through a recursion would deep-copy the node map at every node.
 `assign` avoids rebuilding each haplotype from the root, which would multiply
-the work by the tree's depth, and walks with an explicit stack: as a recursion
-that passed the `Tree` along it took 56 s in an importing program.
-
-On 0.27.0 every call into the deck that passes a `Tree` costs ~5.5 ms on this
-tree, before any work: the interpreter rebuilds a value holding the deck's own
-structs (`Tree`, `Node`) at each call across the module boundary. A loop calling
-`distance` once per haplogroup therefore takes ~1 min; `assign` scores the
-whole tree in one call.
-
-On 0.28.0 that per-call cost is gone (`jennifer`'s M29.14). Measured on a
-synthetic tree of the same size (6409 haplogroups), same host:
-
-| Operation | 0.27.0 | 0.28.0 |
-| --- | --- | --- |
-| `parse` | 2.1 s | 0.9 s |
-| `assign` | 1.4 s | 0.6 s |
-| `has`, per call | 9.2 ms | under 0.01 ms |
-| `path`, per call | 7.6 ms | 0.03 ms |
-| `distance`, per call | 14.7 ms | 1.1 ms |
-| `haplotype`, per call | 11.6 ms | 1.2 ms |
-| `distance` once per haplogroup, whole program | 84 s | 10 s |
+the work by the tree's depth, and walks with an explicit stack for the same
+reason. To score one observation against the whole tree, call `assign` once
+rather than `distance` once per haplogroup.
