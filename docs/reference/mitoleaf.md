@@ -23,7 +23,7 @@ it.
 `Tree.ops` caches each haplogroup's parsed motif. `fromNodes(root, nodes)`
 builds a `Tree` with `ops` filled from the motifs; call it again after
 changing a motif, or `ops` goes stale and results follow the old motif. A
-`Tree{...}` literal must name `ops` (since 0.3.0); `ops: {}` is valid, and a
+`Tree{...}` literal must name `ops`; `ops: {}` is valid, and a
 haplogroup missing from `ops` has its motif parsed on every use.
 
 `parseMotifItem` trims and upper-cases a token before reading it. A back
