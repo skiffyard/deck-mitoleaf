@@ -1,6 +1,3 @@
-<!-- SPDX-License-Identifier: LGPL-3.0-only -->
-<!-- SPDX-FileCopyrightText: Copyright (C) 2026 mplx <mplx@jennifer-lang.dev> -->
-
 # Design
 
 ## Scope
@@ -68,8 +65,8 @@ Not in scope:
   rolls the changes back on the way out. Ties go to the node reached first,
   so ancestors win.
 - **Explicit stacks, never recursion over the `Tree`.** Passing the tree
-  into a recursive helper copied it per call: `parse` took 2 min 14 s and
-  `assign` 56 s on the 6409-node tree before both moved to explicit stacks.
+  into a recursive helper copies it per call, which makes a walk over the
+  whole tree quadratic.
 - **Ranges are not compared.** Phylogeny haplotypes span the whole genome
   (`WHOLE_GENOME`); observations usually cover the control region. Checking
   that is the caller's, with `lineage.mtRangesAgree`.
@@ -101,29 +98,19 @@ error.
   without `testdata/`; a test keeps it byte-equal to `testdata/tree.xml`.
 - Agreement with `lineage.mtDistance` and between `assign` and `distance` is
   tested over every haplogroup.
-- Timings were taken on the published 6409-haplogroup tree with Jennifer
-  0.27.0: `parse` about 0.7 s, `assign` about 0.4 s, and every call passing
-  the `Tree` about 5.5 ms. On 0.28.0 `parse` and `assign` are about twice as
-  fast and the per-call cost is gone
-  ([figures](guide/assignment.md#performance)).
+- `parse` and `assign` are linear in the number of haplogroups; other calls
+  are cheap ([Performance](guide/assignment.md#performance)).
 - The tests need `vendor/` populated (`tools/vendor-deps.sh`, network),
   which fetches the released forensicgenetics through the registry.
 - Not validated against EMPOP or HaploGrep assignments.
 
 ## Known limitations and open questions
 
-- On Jennifer 0.27.0 every call from an importing program that passes a
-  `Tree` costs about 5.5 ms on the published tree before doing any work,
-  because the interpreter rebuilds values holding a module's own structs at
-  the boundary. A loop calling `distance` per haplogroup takes about a
-  minute; `assign` scores the whole tree in one call. On 0.28.0
-  (`jennifer`'s M29.14) the cost is gone: `has` and `path` take under 0.1 ms
-  a call, `distance` and `haplotype` about 1.2 ms, and the `distance` loop
-  over every haplogroup 10 s instead of 84 s on a tree of the same size.
-- Code reachable with the `Tree` in its call chain must not use a callback
-  builtin such as `lists.sortBy`: it made every `haplotype` and `distance`
-  call copy the whole tree. The deck sorts plain keys instead
-  (`jennifer`'s M30.8 would lift this).
+- Code reachable with the `Tree` in its call chain must not give a callback
+  builtin such as `lists.sortBy` anything but the bare name of a top-level
+  function that copies nothing (`jennifer`'s M30.8): any other callback
+  makes every `haplotype` and `distance` call copy the whole tree. The deck
+  sorts plain keys instead.
 - `Tree.ops` is derived from the motifs and not checked against them;
   editing `Node.motif` without `fromNodes` leaves results on the old motif.
 - The deck does not record which mitoLEAF release a tree came from; the phm
@@ -131,9 +118,8 @@ error.
 
 ## Dependencies on the interpreter
 
-- Floor `>=0.29.0`, the floor of `@deckyard/forensicgenetics` 0.8.0, the
+- Floor `>=0.31.0`, which `@deckyard/forensicgenetics` 0.9.0 needs, the
   default binary (no `jennifer-tiny` engine declared).
-- `xml.decode`; `@deckyard/forensicgenetics` `>=0.8.0` (its release on
-  Jennifer 0.29.0) through `[decks]`.
+- `xml.decode`; `@deckyard/forensicgenetics` `>=0.8.0` through `[decks]`.
 - Performance depends on `jennifer`'s M29.14 (cheaper calls into another
   module, in 0.28.0) and M30.8 (borrow through named callbacks).

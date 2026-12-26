@@ -2,11 +2,11 @@
 
 ## Requirements
 
-Jennifer 0.29.0 or newer. Every source file declares the floor, and the
+Jennifer 0.31.0 or newer. Every source file declares the floor, and the
 interpreter refuses to load the deck on an older build:
 
 ```jennifer
-# pragma-jennifer-version: >=0.27.0
+# pragma-jennifer-version: >=0.31.0
 ```
 
 One deck dependency,
@@ -18,7 +18,7 @@ for `lineage.MtHaplotype` and `lineage.parseDifference`.
 From a project with a `deck.toml`:
 
 ```sh
-jvc add "@skiffyard/mitoleaf" "^0.6.0"
+jvc add "@skiffyard/mitoleaf" "^0.7.0"
 jvc install
 ```
 
@@ -31,9 +31,10 @@ your-project/
   deck.toml
   camcorder.lock
   vendor/
-    deckyard/
+    skiffyard/
       mitoleaf/
         mitoleaf.j
+    deckyard/
       forensicgenetics/          <- resolved transitively
         forensicgenetics.j
         lineage.j
@@ -70,7 +71,7 @@ jvc install
 
 ```toml
 [decks]
-"@skiffyard/mitoleaf" = "^0.6.0"
+"@skiffyard/mitoleaf" = "^0.7.0"
 
 [sources]
 "@skiffyard/mitoleaf" = "https://github.com/skiffyard/deck-mitoleaf.git"
@@ -130,6 +131,6 @@ jennifer test src/mitoleaf_test.j
 jennifer run examples/haplogroups.j
 ```
 
-Expect 29 tests and `0 failed`. The example reads `testdata/tree.xml` relative
+Expect 43 tests and `0 failed`. The example reads `testdata/tree.xml` relative
 to the working directory, so run it from the deck root; the tests carry their
 own copy of the tree and run from anywhere, including an installed deck.

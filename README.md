@@ -18,10 +18,10 @@ Manual: **<https://skiffyard.github.io/deck-mitoleaf/>**
 
 ## Install
 
-Requires Jennifer 0.29.0 or newer.
+Requires Jennifer 0.31.0 or newer.
 
 ```sh
-jvc add "@skiffyard/mitoleaf" "^0.6.0"
+jvc add "@skiffyard/mitoleaf" "^0.7.0"
 jvc install
 ```
 

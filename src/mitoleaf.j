@@ -1,6 +1,6 @@
 # SPDX-License-Identifier: LGPL-3.0-only
 # SPDX-FileCopyrightText: Copyright (C) 2026 mplx <mplx@jennifer-lang.dev>
-# pragma-jennifer-version: >=0.29.0
+# pragma-jennifer-version: >=0.31.0
 
 /**
  * Reader for the mitoLEAF human mitochondrial phylogeny.
@@ -254,7 +254,8 @@ func gain(t as string) {
 func motifKey(position as int, insertion as int) {
     def p as string init convert.toString($position);
     def i as string init convert.toString($insertion);
-    return strings.replicate("0", 6 - len($p)) + $p + "." + strings.replicate("0", 4 - len($i)) + $i;
+    return strings.replicate("0", 6 - len($p)) + $p + "." +
+        strings.replicate("0", 4 - len($i)) + $i;
 }
 
 # splitMotif splits an HG attribute on whitespace, dropping the empty pieces a
