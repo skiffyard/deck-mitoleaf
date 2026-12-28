@@ -14,6 +14,7 @@
 # API reference
 
 - [Cheatsheet](reference/cheatsheet.md)
+- [Examples](reference/examples.md)
 - [mitoleaf](reference/mitoleaf.md)
 
 # The project
