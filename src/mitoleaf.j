@@ -47,6 +47,7 @@ use strings;
 use maps;
 use lists;
 use convert;
+use math;
 
 import "@deckyard/forensicgenetics/lineage.j" as lineage;
 
@@ -314,8 +315,8 @@ func compileMotif(motif as list of string) {
 
 # Change is the effect of one op on the accumulated state: `value` is the
 # designation left in slot `key`, "" for an emptied slot. An empty `key` means
-# the op changes nothing. `insertion` is set for a gained inserted base, so its
-# position can be recorded in the `top` bound.
+# the op changes nothing. `insertion` is the index of an inserted base gained or
+# lost, 0 otherwise: the callers keep `top` and `live` with it.
 def struct Change {
     key as string,
     value as string,
@@ -325,13 +326,19 @@ def struct Change {
 # change applies one op to the accumulated state, which maps a slot
 # (`motifKey`) to its designation, "" for a slot a back mutation emptied. `top`
 # maps a padded position to the highest insertion index any gain so far used
-# there; it only bounds the search, so it may run ahead of `state`.
+# there; it only bounds the search, so it may run ahead of `state`. `live`
+# counts the filled insertion slots per hundred indexes (`countRun`), so a loss
+# looks at no more than 100 hundreds and 100 slots, however high `top` is.
 #
 # A gain sets its slot. `A263` empties slot 263. `-5899.1` drops the last base
 # of the insertion run at 5899 - the highest index present, whatever index the
 # token names - so a partial loss shortens a run from its end. A back mutation
 # with nothing to revert changes nothing: a published tree may restate one.
-func change(op as string, state as map of string to string, top as map of string to int) {
+func change(
+    op as string,
+    state as map of string to string,
+    top as map of string to int,
+    live as map of string to int) {
     def kind as string init $op[..1];
     if ($kind == "!") {
         # throws: the token did not parse when the tree was built
@@ -357,14 +364,27 @@ func change(op as string, state as map of string to string, top as map of string
     if (not maps.has($top, $p)) {
         return $none;
     }
-    for (def i as int init $top[$p]; $i >= 1; $i = $i - 1) {
-        def n as string init convert.toString($i);
-        def slot as string init $p + "." + strings.replicate("0", 4 - len($n)) + $n;
-        if (maps.has($state, $slot) and len($state[$slot]) > 0) {
-            return Change{key: $slot, value: "", insertion: 0};
+    for (def h as int init $top[$p] // 100; $h >= 0; $h = $h - 1) {
+        def run as string init $p + "." + padded($h, 2);
+        if (not maps.has($live, $run) or $live[$run] == 0) {
+            continue;
+        }
+        def i as int init math.min($top[$p], 100 * $h + 99);
+        while ($i >= 1) {
+            def slot as string init $p + "." + padded($i, 4);
+            if (maps.has($state, $slot) and len($state[$slot]) > 0) {
+                return Change{key: $slot, value: "", insertion: $i};
+            }
+            $i = $i - 1;
         }
     }
     return $none;
+}
+
+# padded is a number with leading zeros to a width.
+func padded(n as int, width as int) {
+    def digits as string init convert.toString($n);
+    return strings.replicate("0", $width - len($digits)) + $digits;
 }
 
 # opsOf returns a node's ops, from `Tree.ops` or, for a node it lacks, from
@@ -622,19 +642,39 @@ export func path(t as Tree, hg as string) as list of string {
 func stateOf(t as Tree, hg as string) {
     def state as map of string to string init {};
     def top as map of string to int init {};
+    def live as map of string to int init {};
     for (def id in path($t, $hg)) {
         for (def op in opsOf($t, $id)) {
-            def c as Change init change($op, $state, $top);
+            def c as Change init change($op, $state, $top, $live);
             if (len($c.key) == 0) {
                 continue;
             }
-            $state[$c.key] = $c.value;
             if ($c.insertion > 0) {
                 $top = raiseTop($top, $c);
+                $live = countRun($live, $c.key, slotAt($state, $c.key), $c.value);
             }
+            $state[$c.key] = $c.value;
         }
     }
     return $state;
+}
+
+# countRun keeps `live` when an insertion slot goes from one designation to
+# another: how many slots of its hundred (`pppppp.ii`) are filled.
+func countRun(live as map of string to int, key as string, old as string, new as string) {
+    if ((len($old) > 0) == (len($new) > 0)) {
+        return $live;
+    }
+    def run as string init $key[..9];
+    if (not maps.has($live, $run)) {
+        $live[$run] = 0;
+    }
+    if (len($new) > 0) {
+        $live[$run] = $live[$run] + 1;
+    } else {
+        $live[$run] = $live[$run] - 1;
+    }
+    return $live;
 }
 
 # raiseTop records a gained insertion index in the per-position bound `change`
@@ -713,10 +753,10 @@ func slotDistance(a as string, b as string) {
     return 2;
 }
 
-# observedAt reads one slot of an observed state, "" if the slot is empty.
-func observedAt(observed as map of string to string, key as string) {
-    if (maps.has($observed, $key)) {
-        return $observed[$key];
+# slotAt reads one slot of a keyed state, "" if the slot is empty.
+func slotAt(state as map of string to string, key as string) {
+    if (maps.has($state, $key)) {
+        return $state[$key];
     }
     return "";
 }
@@ -725,7 +765,7 @@ func observedAt(observed as map of string to string, key as string) {
 func stateDistance(state as map of string to string, observed as map of string to string) {
     def total as int init 0;
     for (def key in $state) {
-        $total = $total + slotDistance($state[$key], observedAt($observed, $key));
+        $total = $total + slotDistance($state[$key], slotAt($observed, $key));
     }
     for (def key in $observed) {
         if (not maps.has($state, $key)) {
@@ -782,6 +822,7 @@ export func assign(t as Tree, h as lineage.MtHaplotype) as Match {
     def observed as map of string to string init observedState($h);
     def state as map of string to string init {};
     def top as map of string to int init {};
+    def live as map of string to int init {};
     # undo log: a slot and the designation it held before ("" for empty)
     def undoKey as list of string init [];
     def undoValue as list of string init [];
@@ -802,7 +843,11 @@ export func assign(t as Tree, h as lineage.MtHaplotype) as Match {
         if ($frameMark[$size] >= 0) {
             while ($undoSize > $frameMark[$size]) {
                 $undoSize = $undoSize - 1;
-                $state[$undoKey[$undoSize]] = $undoValue[$undoSize];
+                def key as string init $undoKey[$undoSize];
+                if ($key[7..KEY_WIDTH] != "0000") {
+                    $live = countRun($live, $key, $state[$key], $undoValue[$undoSize]);
+                }
+                $state[$key] = $undoValue[$undoSize];
             }
             $d = $frameDist[$size];
             continue;
@@ -810,7 +855,7 @@ export func assign(t as Tree, h as lineage.MtHaplotype) as Match {
         def mark as int init $undoSize;
         def before as int init $d;
         for (def op in opsOf($t, $id)) {
-            def c as Change init change($op, $state, $top);
+            def c as Change init change($op, $state, $top, $live);
             if (len($c.key) == 0) {
                 continue;
             }
@@ -821,7 +866,7 @@ export func assign(t as Tree, h as lineage.MtHaplotype) as Match {
             if ($old == $c.value) {
                 continue;
             }
-            def o as string init observedAt($observed, $c.key);
+            def o as string init slotAt($observed, $c.key);
             $d = $d - slotDistance($old, $o) + slotDistance($c.value, $o);
             if ($undoSize < len($undoKey)) {
                 $undoKey[$undoSize] = $c.key;
@@ -834,6 +879,7 @@ export func assign(t as Tree, h as lineage.MtHaplotype) as Match {
             $state[$c.key] = $c.value;
             if ($c.insertion > 0) {
                 $top = raiseTop($top, $c);
+                $live = countRun($live, $c.key, $old, $c.value);
             }
         }
         if ($best.distance < 0 or $d < $best.distance) {

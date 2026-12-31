@@ -11,6 +11,7 @@ use testing;
 use fs;
 use strings;
 use maps;
+use time;
 
 # testdata/tree.xml, inline: a consumer runs this overlay from its own tree,
 # where testdata/ does not exist. testTreeMatchesTestdata keeps the two copies
@@ -459,6 +460,50 @@ func testMalformedTokenParsesButThrowsWhenFolded() {
     testing.assertEqual(lineage.mtDesignations(haplotype(badTokenTree(), "A")), ["263G", "9999A"]);
     testing.assertThrows("badTokenHaplotype", "lineage");
     testing.assertThrows("badTokenAssign", "lineage");
+}
+
+func testLossesTakeTheHighestInsertionPresent() {
+    # runs with gaps, an index gained again after its loss, siblings that must
+    # not see each other's losses, and losses past the end of the run
+    def t as Tree init parse('<Node Id="R" HG="5899.1C 5899.250C 5899.9999C 73G">' +
+        '<Node Id="A" HG="-5899.1 -5899.1">' +
+        '<Node Id="A1" HG="5899.300C 5899.9999C -5899.1"/>' +
+        '<Node Id="A2" HG="-5899.1 -5899.1 5899.2C"/></Node>' +
+        '<Node Id="B" HG="-5899.7"/></Node>');
+    def want as map of string to list of string init {
+        "R": ["73G", "5899.1C", "5899.250C", "5899.9999C"],
+        "A": ["73G", "5899.1C"],
+        "A1": ["73G", "5899.1C", "5899.300C"],
+        "A2": ["73G", "5899.2C"],
+        "B": ["73G", "5899.1C", "5899.250C"]
+    };
+    for (def hg in $want) {
+        testing.assertEqual(lineage.mtDesignations(haplotype($t, $hg)), $want[$hg]);
+        def h as lineage.MtHaplotype init observed(strings.join($want[$hg], " "));
+        testing.assertEqual(assign($t, $h), Match{haplogroup: $hg, distance: 0});
+    }
+}
+
+/**
+ * How long folding a motif takes that gains an insertion and the first index
+ * and loses both, 100 times over.
+ *
+ * @param index {int} the higher insertion index
+ * @return {int} milliseconds
+ */
+func lossesMs(index as int) {
+    def round as string init "5899.{$index}C 5899.1C -5899.1 -5899.1 -5899.1 ";
+    def t as Tree init parse('<Node Id="R" HG="' + strings.replicate($round, 100) + '"/>');
+    def h as lineage.MtHaplotype init observed("73G");
+    def start as time.Time init time.now();
+    testing.assertEqual(len(haplotype($t, "R").differences), 0);
+    testing.assertEqual(assign($t, $h).distance, 1);
+    return time.milliseconds(time.sub(time.now(), $start));
+}
+
+func testAHighInsertionIndexCostsNoScan() {
+    def low as int init lossesMs(2);
+    testing.assertTrue(lossesMs(9999) < 20 * $low + 1000);
 }
 
 # --- the inline fixture -------------------------------------------------------

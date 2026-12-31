@@ -131,6 +131,6 @@ jennifer test src/mitoleaf_test.j
 jennifer run examples/haplogroups.j
 ```
 
-Expect 43 tests and `0 failed`. The example reads `testdata/tree.xml` relative
+Expect 45 tests and `0 failed`. The example reads `testdata/tree.xml` relative
 to the working directory, so run it from the deck root; the tests carry their
 own copy of the tree and run from anywhere, including an installed deck.

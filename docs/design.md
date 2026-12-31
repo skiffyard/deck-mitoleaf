@@ -38,7 +38,9 @@ Not in scope:
   gain, not a reversion. Positions are 1 to 16569, insertion indexes 1 to
   9999.
 - **Reverting an insertion removes the highest index present** at that
-  position; a reversion with nothing to revert does nothing.
+  position; a reversion with nothing to revert does nothing. The filled
+  indexes are counted per hundred, so finding the highest takes at most 200
+  steps whatever index the tree uses.
 - **Lenient structure, strict identity.** `Id` / `HG` attributes and the
   tag name are read case-insensitively; comments and wrapper elements are
   skipped. The first `<Node>` is the root. A duplicate haplogroup or a second
@@ -92,7 +94,7 @@ error.
 
 ## Testing and validation
 
-- 43 tests on the synthetic seven-haplogroup tree, which exercises an
+- 45 tests on the synthetic seven-haplogroup tree, which exercises an
   insertion, an IUPAC ambiguity, a deletion and both back-mutation
   spellings. The tree is inlined in the tests so an installed deck runs them
   without `testdata/`; a test keeps it byte-equal to `testdata/tree.xml`.
